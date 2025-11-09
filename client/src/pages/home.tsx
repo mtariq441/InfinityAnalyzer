@@ -1,50 +1,40 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import SEOForm from "@/components/SEOForm";
 import SEOReport from "@/components/SEOReport";
 import Loader from "@/components/Loader";
 import Footer from "@/components/Footer";
+import { useToast } from "@/hooks/use-toast";
+import type { SeoAnalysis } from "@shared/schema";
 
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [analysisResult, setAnalysisResult] = useState<SeoAnalysis | null>(null);
+  const { toast } = useToast();
 
-  const handleAnalyze = async (url: string) => {
-    setIsLoading(true);
-    
-    // TODO: remove mock functionality - replace with actual API call
-    setTimeout(() => {
-      const mockResult = {
-        url,
-        score: Math.floor(Math.random() * 40) + 60,
-        titleReview: "Title tag is well-optimized with good length. Consider adding your brand name for better recognition.",
-        descriptionReview: "Meta description is compelling and includes relevant keywords. Good length at 152 characters.",
-        headings: {
-          h1: 1,
-          h2: Math.floor(Math.random() * 5) + 3,
-          h3: Math.floor(Math.random() * 10) + 8,
-        },
-        altTextIssues: `Found ${Math.floor(Math.random() * 10) + 2} images without ALT text. Adding descriptive ALT text improves accessibility and SEO.`,
-        linkSummary: `Good balance with ${Math.floor(Math.random() * 20) + 15} internal links and ${Math.floor(Math.random() * 10) + 3} external links. All links are functional.`,
-        suggestions: [
-          "Add ALT text to all images to improve accessibility and SEO rankings",
-          "Optimize page load speed by compressing images and minifying CSS/JS files",
-          "Include more internal links to improve site navigation and page authority",
-          "Update meta description to include primary target keywords naturally",
-          "Add structured data markup (Schema.org) to enhance search results"
-        ],
-        keywords: [
-          "web development",
-          "SEO optimization",
-          "digital marketing",
-          "content strategy",
-          "user experience"
-        ],
-        summary: "Your website shows strong SEO fundamentals with good meta tag implementation and heading structure. Primary improvement areas include image optimization and page speed enhancement. Focus on these quick wins to boost your ranking potential."
-      };
-      
-      setAnalysisResult(mockResult);
-      setIsLoading(false);
-    }, 2500);
+  const analyzeMutation = useMutation({
+    mutationFn: async (url: string) => {
+      const response = await apiRequest("POST", "/api/analyze", { url });
+      return response as SeoAnalysis;
+    },
+    onSuccess: (data) => {
+      setAnalysisResult(data);
+      toast({
+        title: "Analysis Complete",
+        description: "Your SEO report is ready!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message || "Failed to analyze the website. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAnalyze = (url: string) => {
+    analyzeMutation.mutate(url);
   };
 
   const handleAnalyzeNew = () => {
@@ -53,13 +43,25 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {isLoading && <Loader />}
+      {analyzeMutation.isPending && <Loader />}
       
       <main className="flex-1 py-12 md:py-16 px-4">
         {!analysisResult ? (
-          <SEOForm onAnalyze={handleAnalyze} isLoading={isLoading} />
+          <SEOForm onAnalyze={handleAnalyze} isLoading={analyzeMutation.isPending} />
         ) : (
-          <SEOReport {...analysisResult} onAnalyzeNew={handleAnalyzeNew} />
+          <SEOReport
+            url={analysisResult.url}
+            score={analysisResult.score}
+            titleReview={analysisResult.titleReview}
+            descriptionReview={analysisResult.descriptionReview}
+            headings={analysisResult.headings as { h1: number; h2: number; h3: number }}
+            altTextIssues={analysisResult.altTextIssues}
+            linkSummary={analysisResult.linkSummary}
+            suggestions={analysisResult.suggestions}
+            keywords={analysisResult.keywords}
+            summary={analysisResult.summary}
+            onAnalyzeNew={handleAnalyzeNew}
+          />
         )}
       </main>
 
