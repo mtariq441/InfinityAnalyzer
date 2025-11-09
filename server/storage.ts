@@ -1,5 +1,6 @@
-import { type User, type InsertUser, type SeoAnalysis, type InsertSeoAnalysis } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { type User, type InsertUser, type SeoAnalysis, type InsertSeoAnalysis, users, seoAnalyses } from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
+import { db } from "./db";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -12,55 +13,39 @@ export interface IStorage {
   getSeoAnalysisByUrl(url: string): Promise<SeoAnalysis | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private seoAnalyses: Map<string, SeoAnalysis>;
-
-  constructor() {
-    this.users = new Map();
-    this.seoAnalyses = new Map();
-  }
-
+export class DbStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
+    return result[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
   }
 
   async createSeoAnalysis(insertAnalysis: InsertSeoAnalysis): Promise<SeoAnalysis> {
-    const id = randomUUID();
-    const analysis: SeoAnalysis = {
-      ...insertAnalysis,
-      id,
-      analyzedAt: new Date(),
-    };
-    this.seoAnalyses.set(id, analysis);
-    return analysis;
+    const result = await db.insert(seoAnalyses).values(insertAnalysis).returning();
+    return result[0];
   }
 
   async getSeoAnalyses(limit: number = 10): Promise<SeoAnalysis[]> {
-    const analyses = Array.from(this.seoAnalyses.values())
-      .sort((a, b) => b.analyzedAt.getTime() - a.analyzedAt.getTime())
-      .slice(0, limit);
-    return analyses;
+    return await db
+      .select()
+      .from(seoAnalyses)
+      .orderBy(desc(seoAnalyses.analyzedAt))
+      .limit(limit);
   }
 
   async getSeoAnalysisByUrl(url: string): Promise<SeoAnalysis | undefined> {
-    return Array.from(this.seoAnalyses.values()).find(
-      (analysis) => analysis.url === url,
-    );
+    const result = await db.select().from(seoAnalyses).where(eq(seoAnalyses.url, url)).limit(1);
+    return result[0];
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DbStorage();
