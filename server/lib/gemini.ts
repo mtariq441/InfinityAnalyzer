@@ -95,7 +95,8 @@ Respond ONLY with valid JSON matching this exact structure:
       contents: `Analyze this HTML for SEO:\n\n${html.slice(0, 50000)}`, // Limit HTML to first 50k chars
     });
 
-    const rawJson = response.text;
+    // The SDK returns text as a property, not a method
+    const rawJson = response.text || "";
     
     if (!rawJson) {
       throw new Error("Empty response from Gemini AI");

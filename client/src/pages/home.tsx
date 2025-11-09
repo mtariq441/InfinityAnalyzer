@@ -15,7 +15,7 @@ export default function Home() {
   const analyzeMutation = useMutation({
     mutationFn: async (url: string) => {
       const response = await apiRequest("POST", "/api/analyze", { url });
-      return response as SeoAnalysis;
+      return await response.json() as SeoAnalysis;
     },
     onSuccess: (data) => {
       setAnalysisResult(data);
