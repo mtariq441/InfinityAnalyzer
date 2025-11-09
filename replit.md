@@ -19,8 +19,9 @@ An AI-powered SEO analysis web application that provides comprehensive website a
 - **Backend**: Express.js + Node.js
 - **AI**: Gemini AI (gemini-2.5-flash model)
 - **Styling**: Shadcn UI components + dark theme
-- **Database**: In-memory storage (can be upgraded to Supabase PostgreSQL)
+- **Database**: PostgreSQL (Neon) with Drizzle ORM
 - **Data Fetching**: TanStack Query (React Query)
+- **Deployment**: Configured for Vercel serverless deployment
 
 ## Project Structure
 
@@ -41,9 +42,14 @@ An AI-powered SEO analysis web application that provides comprehensive website a
 │   │   ├── gemini.ts                # Gemini AI integration
 │   │   └── fetchHTML.ts             # Website HTML fetching
 │   ├── routes.ts                    # API endpoints
-│   └── storage.ts                   # Data persistence layer
-└── shared/
-    └── schema.ts                    # TypeScript types and Drizzle schemas
+│   ├── storage.ts                   # Database storage implementation
+│   └── db.ts                        # Drizzle database connection
+├── api/
+│   └── index.ts                     # Vercel serverless function entry
+├── shared/
+│   └── schema.ts                    # TypeScript types and Drizzle schemas
+├── vercel.json                      # Vercel deployment configuration
+└── DEPLOYMENT.md                    # Vercel deployment guide
 ```
 
 ## Features
@@ -64,7 +70,8 @@ An AI-powered SEO analysis web application that provides comprehensive website a
   - Executive summary
 - Loading states and error handling
 - Responsive design (mobile + desktop)
-- In-memory storage for analysis history
+- PostgreSQL database storage for persistent analysis history
+- Vercel deployment ready with serverless functions
 
 ### 🔧 API Endpoints
 
@@ -77,8 +84,8 @@ An AI-powered SEO analysis web application that provides comprehensive website a
 
 Required secrets:
 - `GEMINI_API_KEY` - Google Gemini AI API key
-- `DATABASE_URL` - PostgreSQL connection string (optional, for persistent storage)
-- `SESSION_SECRET` - Session encryption key
+- `DATABASE_URL` - PostgreSQL connection string (required for database storage)
+- `SESSION_SECRET` - Session encryption key (optional)
 
 ## Design Guidelines
 
@@ -99,16 +106,23 @@ The app follows a professional dark theme design:
 3. Backend fetches the website's HTML using Axios
 4. HTML is sent to Gemini AI with SEO analysis prompt
 5. Gemini returns structured JSON with analysis results
-6. Results are stored in memory
+6. Results are stored in PostgreSQL database
 7. Frontend displays comprehensive SEO report
 
 ## Recent Changes
 
+### 2025-01-09: Vercel Deployment Configuration
+- ✅ Migrated from in-memory to PostgreSQL database storage
+- ✅ Created Vercel serverless function entry point (api/index.ts)
+- ✅ Added vercel.json configuration for deployment
+- ✅ Created comprehensive deployment guide (DEPLOYMENT.md)
+- ✅ Updated storage layer to use Drizzle ORM with Neon PostgreSQL
+
+### Previous Changes
 - ✅ Integrated Gemini AI for SEO analysis
 - ✅ Created HTML fetching service with error handling
 - ✅ Built dark-themed React UI with Shadcn components
 - ✅ Implemented API routes for analysis
-- ✅ Added in-memory storage for results
 - ✅ Connected frontend to backend API
 
 ## User Preferences
@@ -118,10 +132,20 @@ The app follows a professional dark theme design:
 - Minimal animations (subtle fade-ins only)
 - Focus on clarity and actionable insights
 
+## Deployment
+
+The application is configured for deployment to Vercel. See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed instructions.
+
+### Quick Deploy to Vercel:
+1. Push code to GitHub
+2. Import project to Vercel
+3. Set environment variables (DATABASE_URL, GEMINI_API_KEY)
+4. Deploy
+
 ## Next Steps
 
-- Test end-to-end SEO analysis flow
-- Consider upgrading to Supabase PostgreSQL for persistent storage
+- Test end-to-end SEO analysis flow with Gemini API key
 - Add user dashboard to view analysis history
 - Implement PDF export for reports
 - Add competitor comparison features
+- Set up monitoring and analytics
